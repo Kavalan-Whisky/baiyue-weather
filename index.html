@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>百岳天氣 + 日出｜台灣百岳山區天氣與日出日落</title>
+<meta name="description" content="台灣百岳 100 座山峰搜尋、難度與山脈篩選，山頂天氣預報（Open-Meteo）、日出日落與雲海機率估計、登山建議。">
+<style>
+:root{--bg:#eef3f6;--card:#fff;--ink:#14232e;--muted:#5b6f7c;--line:#d8e2e8;--accent:#0b6e8c;--accent2:#e8842c;--good:#1a7f4b;--warn:#b25e00;--bad:#b3261e;--radius:16px}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;background:var(--bg);color:var(--ink);line-height:1.55}
+header.hero{background:linear-gradient(180deg,#0a2e45 0%,#0b5878 55%,#e8842c 130%);color:#fff;padding:28px 18px 0;overflow:hidden}
+.hero .wrap,.wrap{max-width:1080px;margin:0 auto}
+.hero h1{margin:0;font-size:clamp(28px,6vw,44px);letter-spacing:.02em}
+.hero p{margin:8px 0 4px;color:#dceef5;max-width:720px}
+.hero .badges{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 18px}
+.badge{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);padding:3px 10px;border-radius:999px;font-size:13px}
+.hero svg{display:block;width:100%;height:74px;margin-bottom:-1px}
+main.wrap{padding:16px 14px 8px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin:0 0 16px;box-shadow:0 2px 10px rgba(20,50,70,.05)}
+h2{margin:0 0 10px;font-size:20px}h3{margin:16px 0 8px;font-size:16px}
+.controls{display:grid;grid-template-columns:1fr;gap:10px}
+@media(min-width:720px){.controls{grid-template-columns:2fr 1fr 1fr 1fr}}
+label{font-size:13px;color:var(--muted);display:block;margin-bottom:4px}
+input,select{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;font-size:16px;background:#fff;color:var(--ink)}
+input:focus,select:focus,button:focus-visible{outline:3px solid rgba(11,110,140,.35);outline-offset:1px}
+.meta{color:var(--muted);font-size:13px;margin-top:10px}
+.grid{display:grid;grid-template-columns:1fr;gap:10px;margin-top:12px}
+@media(min-width:620px){.grid{grid-template-columns:1fr 1fr}}
+@media(min-width:980px){.grid{grid-template-columns:1fr 1fr 1fr}}
+.peak{text-align:left;background:#f7fafc;border:1px solid var(--line);border-radius:14px;padding:12px 14px;cursor:pointer;font:inherit;color:inherit;width:100%}
+.peak:hover{border-color:var(--accent)}
+.peak[aria-pressed="true"]{border-color:var(--accent);background:#e7f3f8;box-shadow:inset 0 0 0 1px var(--accent)}
+.peak .nm{font-weight:700;font-size:17px}
+.peak .sub{color:var(--muted);font-size:13px;margin-top:2px}
+.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:999px;border:1px solid var(--line);background:#fff;margin-right:4px}
+.tag.A{color:var(--good);border-color:#bfe3cf}.tag.B{color:var(--warn);border-color:#f0d7b5}.tag.C{color:var(--bad);border-color:#f2c4c1}
+.detail-head{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline}
+.detail-head h2{font-size:26px;margin:0}
+.elev{font-size:20px;color:var(--accent);font-weight:700}
+.src{font-size:13px;color:var(--muted);margin:6px 0 0}
+.src .sample{color:var(--warn);font-weight:700}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:14px}
+@media(min-width:720px){.stats{grid-template-columns:repeat(4,1fr)}}
+.stat{background:#f7fafc;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.stat .k{font-size:12px;color:var(--muted)}.stat .v{font-size:22px;font-weight:700}.stat .s{font-size:12px;color:var(--muted)}
+.note{background:#fff7ec;border:1px solid #f0d7b5;border-radius:12px;padding:10px 14px;font-size:14px;margin-top:12px}
+.strip{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 10px;-webkit-overflow-scrolling:touch}
+.hour{flex:0 0 86px;background:#f7fafc;border:1px solid var(--line);border-radius:12px;padding:8px;text-align:center;font-size:13px}
+.hour .t{font-weight:700}.hour .temp{font-size:18px;font-weight:700;color:var(--accent)}
+.days{display:grid;grid-template-columns:1fr;gap:10px}
+@media(min-width:720px){.days{grid-template-columns:repeat(3,1fr)}}
+.day{background:#f7fafc;border:1px solid var(--line);border-radius:12px;padding:12px}
+.day .d{font-weight:700}
+.sun{display:grid;grid-template-columns:1fr;gap:10px}
+@media(min-width:720px){.sun{grid-template-columns:1fr 1fr}}
+.sun .day .big{font-size:20px;font-weight:700}
+.meter{height:14px;background:#e3edf2;border-radius:999px;overflow:hidden;margin:8px 0}
+.meter>i{display:block;height:100%;background:linear-gradient(90deg,#7fb8cc,#0b6e8c)}
+ul.advice{margin:6px 0;padding-left:20px}ul.advice li{margin:5px 0}
+.empty{color:var(--muted);padding:18px;text-align:center}
+footer{max-width:1080px;margin:0 auto;padding:8px 18px 34px;color:var(--muted);font-size:13px}
+footer .disc{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+a{color:var(--accent)}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <h1>⛰️ 百岳天氣 + 日出</h1>
+    <p>台灣百岳 100 座山峰：搜尋、依難度與山脈篩選，查看山頂附近天氣預報、日出日落、雲海機率估計與登山建議。出發前請再查官方資訊。</p>
+    <div class="badges"><span class="badge">百岳 100 座</span><span class="badge">天氣：Open-Meteo</span><span class="badge">日出日落：本機計算</span><span class="badge">座標為約略位置</span></div>
+  </div>
+  <svg viewBox="0 0 1200 90" preserveAspectRatio="none" aria-hidden="true"><path d="M0 90 L160 34 L300 72 L470 12 L640 66 L800 26 L960 70 L1080 40 L1200 78 L1200 90 Z" fill="#eef3f6"/></svg>
+</header>
+
+<main class="wrap">
+  <section class="panel" aria-labelledby="list-h">
+    <h2 id="list-h">找山峰</h2>
+    <div class="controls">
+      <div><label for="q">搜尋山名（例：玉山、嘉明湖、合歡）</label><input id="q" type="search" placeholder="輸入山名…" autocomplete="off"></div>
+      <div><label for="grade">難度分級</label><select id="grade"><option value="">全部難度</option><option value="A">A 級（入門）</option><option value="B">B 級（進階）</option><option value="C">C 級（困難／長程）</option></select></div>
+      <div><label for="region">山脈／區域</label><select id="region"><option value="">全部區域</option></select></div>
+      <div><label for="sort">排序</label><select id="sort"><option value="elev-desc">海拔：高 → 低</option><option value="elev-asc">海拔：低 → 高</option><option value="name">山名</option></select></div>
+    </div>
+    <p class="meta" id="count" role="status"></p>
+    <div class="grid" id="list"></div>
+    <p class="empty" id="empty" hidden>找不到符合的山峰，請調整搜尋或篩選條件。</p>
+    <p class="meta">難度 A／B／C 為本站粗略分級（依路程長度、路況與攀登難度概估），僅供參考；海拔採常見標示值，座標為約略位置（約至小數點後 3 位），非登山口或三角點精確座標。</p>
+  </section>
+
+  <section class="panel" id="detail" aria-labelledby="detail-name" aria-live="polite">
+    <div class="detail-head"><h2 id="detail-name">玉山主峰</h2><span class="elev" id="detail-elev"></span><span id="detail-tags"></span></div>
+    <p class="src" id="detail-src">載入天氣中…</p>
+
+    <div class="stats" id="now-stats"></div>
+    <div class="note" id="lapse-note"></div>
+
+    <h3>未來 12 小時</h3>
+    <div class="strip" id="hourly"></div>
+
+    <h3>未來 3 天</h3>
+    <div class="days" id="daily"></div>
+
+    <h3>🌅 日出・日落（本機天文計算，Asia/Taipei）</h3>
+    <div class="sun" id="sun"></div>
+    <p class="meta">黃金時段約為日出後 1 小時內與日落前 1 小時內，光線柔和、適合拍照；山區實際可見日出會受稜線遮蔽影響，通常比計算時間晚一些。</p>
+
+    <h3>☁️ 雲海機率（估計）</h3>
+    <div id="cloudsea"></div>
+    <p class="meta">估計方式：以相對濕度高、雲量中等（約 30–70%）、風速低、清晨氣溫低等條件加權計算，僅為經驗式估計，非官方預報；雲海實際形成還與逆溫層、谷地水氣與前一晚天氣有關。</p>
+
+    <h3>🎒 登山建議（依預報自動產生）</h3>
+    <ul class="advice" id="advice"></ul>
+  </section>
+</main>
+
+<footer>
+  <div class="disc">
+    <strong>免責聲明：</strong>山區天氣變化快，本站天氣資料來自 Open-Meteo 模式預報（格點海拔可能與山頂不同），日出日落為程式計算、雲海機率為估計，皆僅供行前參考，不構成安全保證。出發前請查中央氣象署登山專區與步道資訊（入園／入山申請、步道封閉、積雪結冰狀況），並依自身體能與經驗評估風險、攜帶適當裝備與留守計畫。座標為約略位置，請勿用於導航。
+  </div>
+  <p>資料來源：<a href="https://open-meteo.com/" rel="noopener">Open-Meteo</a>（天氣預報）｜日出日落：本站以太陽位置公式計算｜百岳名單與海拔：常見標示值整理。</p>
+</footer>
+
+<script>
+"use strict";
+var PEAKS = [{"name": "玉山主峰", "elev": 3952, "lat": 23.47, "lng": 120.957, "grade": "B", "region": "玉山山脈"}, {"name": "雪山主峰", "elev": 3886, "lat": 24.384, "lng": 121.232, "grade": "B", "region": "雪山山脈"}, {"name": "玉山東峰", "elev": 3869, "lat": 23.473, "lng": 120.964, "grade": "C", "region": "玉山山脈"}, {"name": "玉山北峰", "elev": 3858, "lat": 23.487, "lng": 120.959, "grade": "B", "region": "玉山山脈"}, {"name": "玉山南峰", "elev": 3844, "lat": 23.444, "lng": 120.964, "grade": "C", "region": "玉山山脈"}, {"name": "秀姑巒山", "elev": 3825, "lat": 23.496, "lng": 121.057, "grade": "C", "region": "中央山脈南段"}, {"name": "馬博拉斯山", "elev": 3785, "lat": 23.53, "lng": 121.065, "grade": "C", "region": "中央山脈南段"}, {"name": "南湖大山", "elev": 3742, "lat": 24.362, "lng": 121.439, "grade": "B", "region": "中央山脈北段"}, {"name": "東小南山", "elev": 3711, "lat": 23.444, "lng": 120.981, "grade": "C", "region": "玉山山脈"}, {"name": "中央尖山", "elev": 3705, "lat": 24.299, "lng": 121.425, "grade": "C", "region": "中央山脈北段"}, {"name": "雪山北峰", "elev": 3703, "lat": 24.404, "lng": 121.24, "grade": "C", "region": "雪山山脈"}, {"name": "關山", "elev": 3668, "lat": 23.228, "lng": 120.913, "grade": "C", "region": "中央山脈南段"}, {"name": "大水窟山", "elev": 3642, "lat": 23.465, "lng": 121.021, "grade": "C", "region": "中央山脈南段"}, {"name": "南湖大山東峰", "elev": 3632, "lat": 24.365, "lng": 121.455, "grade": "B", "region": "中央山脈北段"}, {"name": "東郡大山", "elev": 3619, "lat": 23.657, "lng": 121.052, "grade": "C", "region": "中央山脈中段"}, {"name": "奇萊北峰", "elev": 3607, "lat": 24.115, "lng": 121.325, "grade": "C", "region": "中央山脈北段"}, {"name": "向陽山", "elev": 3603, "lat": 23.293, "lng": 121.036, "grade": "B", "region": "中央山脈南段"}, {"name": "大劍山", "elev": 3594, "lat": 24.263, "lng": 121.198, "grade": "C", "region": "雪山山脈"}, {"name": "雲峰", "elev": 3564, "lat": 23.334, "lng": 121.038, "grade": "C", "region": "中央山脈南段"}, {"name": "奇萊主山", "elev": 3560, "lat": 24.087, "lng": 121.324, "grade": "B", "region": "中央山脈北段"}, {"name": "馬利加南山", "elev": 3546, "lat": 23.498, "lng": 121.072, "grade": "C", "region": "中央山脈南段"}, {"name": "南湖北山", "elev": 3536, "lat": 24.39, "lng": 121.43, "grade": "B", "region": "中央山脈北段"}, {"name": "大雪山", "elev": 3530, "lat": 24.349, "lng": 121.153, "grade": "C", "region": "雪山山脈"}, {"name": "品田山", "elev": 3524, "lat": 24.427, "lng": 121.288, "grade": "C", "region": "雪山山脈"}, {"name": "玉山西峰", "elev": 3518, "lat": 23.472, "lng": 120.945, "grade": "B", "region": "玉山山脈"}, {"name": "頭鷹山", "elev": 3510, "lat": 24.331, "lng": 121.171, "grade": "C", "region": "雪山山脈"}, {"name": "三叉山（嘉明湖）", "elev": 3496, "lat": 23.297, "lng": 121.028, "grade": "B", "region": "中央山脈南段"}, {"name": "大霸尖山", "elev": 3492, "lat": 24.461, "lng": 121.258, "grade": "B", "region": "雪山山脈"}, {"name": "南湖大山南峰", "elev": 3475, "lat": 24.34, "lng": 121.445, "grade": "C", "region": "中央山脈北段"}, {"name": "東巒大山", "elev": 3468, "lat": 23.637, "lng": 121.035, "grade": "C", "region": "中央山脈中段"}, {"name": "無明山", "elev": 3451, "lat": 24.267, "lng": 121.366, "grade": "C", "region": "中央山脈北段"}, {"name": "巴巴山", "elev": 3449, "lat": 24.328, "lng": 121.452, "grade": "C", "region": "中央山脈北段"}, {"name": "馬西山", "elev": 3443, "lat": 23.512, "lng": 121.098, "grade": "C", "region": "中央山脈南段"}, {"name": "合歡北峰", "elev": 3422, "lat": 24.181, "lng": 121.282, "grade": "A", "region": "中央山脈北段"}, {"name": "合歡東峰", "elev": 3421, "lat": 24.153, "lng": 121.285, "grade": "A", "region": "中央山脈北段"}, {"name": "小霸尖山", "elev": 3418, "lat": 24.46, "lng": 121.266, "grade": "B", "region": "雪山山脈"}, {"name": "合歡主峰", "elev": 3417, "lat": 24.143, "lng": 121.272, "grade": "A", "region": "中央山脈北段"}, {"name": "南玉山", "elev": 3383, "lat": 23.415, "lng": 120.985, "grade": "C", "region": "玉山山脈"}, {"name": "畢祿山", "elev": 3371, "lat": 24.203, "lng": 121.34, "grade": "B", "region": "中央山脈北段"}, {"name": "卓社大山", "elev": 3369, "lat": 23.931, "lng": 121.241, "grade": "C", "region": "中央山脈中段"}, {"name": "奇萊南峰", "elev": 3358, "lat": 24.046, "lng": 121.307, "grade": "B", "region": "中央山脈中段"}, {"name": "南雙頭山", "elev": 3356, "lat": 23.35, "lng": 121.037, "grade": "C", "region": "中央山脈南段"}, {"name": "能高南峰", "elev": 3349, "lat": 23.992, "lng": 121.272, "grade": "C", "region": "中央山脈中段"}, {"name": "志佳陽大山", "elev": 3345, "lat": 24.322, "lng": 121.252, "grade": "B", "region": "雪山山脈"}, {"name": "白姑大山", "elev": 3341, "lat": 24.248, "lng": 121.08, "grade": "B", "region": "雪山山脈"}, {"name": "八通關山", "elev": 3335, "lat": 23.478, "lng": 121.0, "grade": "B", "region": "中央山脈南段"}, {"name": "新康山", "elev": 3331, "lat": 23.205, "lng": 121.052, "grade": "C", "region": "中央山脈南段"}, {"name": "丹大山", "elev": 3325, "lat": 23.752, "lng": 121.145, "grade": "C", "region": "中央山脈中段"}, {"name": "桃山", "elev": 3325, "lat": 24.433, "lng": 121.313, "grade": "B", "region": "雪山山脈"}, {"name": "佳陽山", "elev": 3314, "lat": 24.284, "lng": 121.222, "grade": "C", "region": "雪山山脈"}, {"name": "火石山", "elev": 3310, "lat": 24.304, "lng": 121.191, "grade": "C", "region": "雪山山脈"}, {"name": "池有山", "elev": 3303, "lat": 24.432, "lng": 121.3, "grade": "B", "region": "雪山山脈"}, {"name": "卑南主山", "elev": 3295, "lat": 23.12, "lng": 120.927, "grade": "C", "region": "中央山脈南段"}, {"name": "伊澤山", "elev": 3297, "lat": 24.455, "lng": 121.27, "grade": "B", "region": "雪山山脈"}, {"name": "太魯閣大山", "elev": 3283, "lat": 24.156, "lng": 121.398, "grade": "C", "region": "中央山脈北段"}, {"name": "干卓萬山", "elev": 3284, "lat": 23.956, "lng": 121.247, "grade": "C", "region": "中央山脈中段"}, {"name": "轆轆山", "elev": 3279, "lat": 23.366, "lng": 121.035, "grade": "C", "region": "中央山脈南段"}, {"name": "內嶺爾山", "elev": 3275, "lat": 23.73, "lng": 121.125, "grade": "C", "region": "中央山脈中段"}, {"name": "鈴鳴山", "elev": 3272, "lat": 24.262, "lng": 121.34, "grade": "B", "region": "中央山脈北段"}, {"name": "郡大山", "elev": 3265, "lat": 23.655, "lng": 120.978, "grade": "B", "region": "玉山山脈"}, {"name": "喀西帕南山", "elev": 3264, "lat": 23.49, "lng": 121.11, "grade": "C", "region": "中央山脈南段"}, {"name": "能高主山", "elev": 3262, "lat": 24.02, "lng": 121.284, "grade": "C", "region": "中央山脈中段"}, {"name": "火山", "elev": 3258, "lat": 23.945, "lng": 121.26, "grade": "C", "region": "中央山脈中段"}, {"name": "劍山（小劍山）", "elev": 3256, "lat": 24.244, "lng": 121.183, "grade": "C", "region": "雪山山脈"}, {"name": "屏風山", "elev": 3250, "lat": 24.182, "lng": 121.333, "grade": "B", "region": "中央山脈北段"}, {"name": "小關山", "elev": 3249, "lat": 23.168, "lng": 120.932, "grade": "C", "region": "中央山脈南段"}, {"name": "義西請馬至山", "elev": 3245, "lat": 23.705, "lng": 121.105, "grade": "C", "region": "中央山脈中段"}, {"name": "牧山", "elev": 3241, "lat": 23.947, "lng": 121.253, "grade": "C", "region": "中央山脈中段"}, {"name": "玉山前峰", "elev": 3239, "lat": 23.478, "lng": 120.934, "grade": "A", "region": "玉山山脈"}, {"name": "石門山", "elev": 3237, "lat": 24.151, "lng": 121.297, "grade": "A", "region": "中央山脈北段"}, {"name": "無雙山", "elev": 3231, "lat": 23.6, "lng": 121.01, "grade": "C", "region": "中央山脈中段"}, {"name": "塔關山", "elev": 3222, "lat": 23.273, "lng": 120.958, "grade": "A", "region": "中央山脈南段"}, {"name": "馬比杉山", "elev": 3211, "lat": 24.378, "lng": 121.475, "grade": "C", "region": "中央山脈北段"}, {"name": "達芬尖山", "elev": 3208, "lat": 23.38, "lng": 121.03, "grade": "C", "region": "中央山脈南段"}, {"name": "雪山東峰", "elev": 3201, "lat": 24.386, "lng": 121.256, "grade": "A", "region": "雪山山脈"}, {"name": "南華山", "elev": 3184, "lat": 24.039, "lng": 121.297, "grade": "B", "region": "中央山脈中段"}, {"name": "關山嶺山", "elev": 3176, "lat": 23.27, "lng": 120.945, "grade": "A", "region": "中央山脈南段"}, {"name": "海諾南山", "elev": 3175, "lat": 23.2, "lng": 120.92, "grade": "C", "region": "中央山脈南段"}, {"name": "中雪山", "elev": 3173, "lat": 24.28, "lng": 121.161, "grade": "C", "region": "雪山山脈"}, {"name": "閂山", "elev": 3168, "lat": 24.275, "lng": 121.326, "grade": "B", "region": "中央山脈北段"}, {"name": "甘薯峰", "elev": 3158, "lat": 24.282, "lng": 121.38, "grade": "C", "region": "中央山脈北段"}, {"name": "合歡西峰", "elev": 3145, "lat": 24.17, "lng": 121.253, "grade": "B", "region": "中央山脈北段"}, {"name": "審馬陣山", "elev": 3141, "lat": 24.385, "lng": 121.42, "grade": "B", "region": "中央山脈北段"}, {"name": "喀拉業山", "elev": 3133, "lat": 24.448, "lng": 121.328, "grade": "B", "region": "雪山山脈"}, {"name": "庫哈諾辛山", "elev": 3115, "lat": 23.262, "lng": 120.93, "grade": "A", "region": "中央山脈南段"}, {"name": "加利山", "elev": 3112, "lat": 24.45, "lng": 121.285, "grade": "B", "region": "雪山山脈"}, {"name": "白石山", "elev": 3110, "lat": 23.963, "lng": 121.262, "grade": "C", "region": "中央山脈中段"}, {"name": "磐石山", "elev": 3106, "lat": 24.135, "lng": 121.36, "grade": "C", "region": "中央山脈北段"}, {"name": "帕托魯山", "elev": 3101, "lat": 24.165, "lng": 121.435, "grade": "C", "region": "中央山脈北段"}, {"name": "北大武山", "elev": 3092, "lat": 22.628, "lng": 120.763, "grade": "B", "region": "中央山脈南段"}, {"name": "西巒大山", "elev": 3081, "lat": 23.603, "lng": 120.923, "grade": "B", "region": "玉山山脈"}, {"name": "立霧主山", "elev": 3070, "lat": 24.162, "lng": 121.418, "grade": "C", "region": "中央山脈北段"}, {"name": "塔芬山", "elev": 3070, "lat": 23.375, "lng": 121.02, "grade": "C", "region": "中央山脈南段"}, {"name": "安東軍山", "elev": 3068, "lat": 23.945, "lng": 121.252, "grade": "C", "region": "中央山脈中段"}, {"name": "光頭山", "elev": 3060, "lat": 23.977, "lng": 121.265, "grade": "C", "region": "中央山脈中段"}, {"name": "羊頭山", "elev": 3035, "lat": 24.213, "lng": 121.362, "grade": "B", "region": "中央山脈北段"}, {"name": "駒盆山（盆駒山）", "elev": 3022, "lat": 23.515, "lng": 121.085, "grade": "C", "region": "中央山脈南段"}, {"name": "布拉克桑山", "elev": 3020, "lat": 23.18, "lng": 121.035, "grade": "C", "region": "中央山脈南段"}, {"name": "六順山", "elev": 2999, "lat": 23.685, "lng": 121.065, "grade": "C", "region": "中央山脈中段"}, {"name": "鹿山", "elev": 2981, "lat": 23.43, "lng": 121.0, "grade": "C", "region": "玉山山脈"}];
+var GRADE_LABEL = {A:"A 級（入門）", B:"B 級（進階）", C:"C 級（困難／長程）"};
+
+/* ---------- pure helpers (tested) ---------- */
+function filterPeaks(peaks, opts){
+  opts = opts || {};
+  var q = (opts.query||"").trim();
+  var out = peaks.filter(function(p){
+    if(q && p.name.indexOf(q) === -1) return false;
+    if(opts.grade && p.grade !== opts.grade) return false;
+    if(opts.region && p.region !== opts.region) return false;
+    return true;
+  });
+  var sort = opts.sort || "elev-desc";
+  out = out.slice();
+  if(sort === "elev-asc") out.sort(function(a,b){return a.elev-b.elev;});
+  else if(sort === "name") out.sort(function(a,b){return a.name.localeCompare(b.name,"zh-Hant");});
+  else out.sort(function(a,b){return b.elev-a.elev;});
+  return out;
+}
+/* 氣溫隨高度遞減率約 -0.65°C/100m：把模式格點氣溫修正到山頂海拔 */
+function lapseAdjust(tempC, gridElev, summitElev){
+  if(tempC == null || gridElev == null || summitElev == null) return tempC;
+  return tempC - 0.0065 * (summitElev - gridElev);
+}
+/* 太陽位置計算（NOAA 近似公式）：回傳當地時間（UTC+8）日出/日落分鐘數 */
+function solarTimes(date, lat, lng, tzOffsetHours){
+  tzOffsetHours = (tzOffsetHours == null ? 8 : tzOffsetHours);
+  var rad = Math.PI/180;
+  var start = Date.UTC(date.getUTCFullYear(),0,0);
+  var doy = Math.floor((Date.UTC(date.getUTCFullYear(),date.getUTCMonth(),date.getUTCDate()) - start)/86400000);
+  var lngHour = lng/15;
+  function calc(isSunrise){
+    var t = doy + ((isSunrise?6:18) - lngHour)/24;
+    var M = (0.9856*t) - 3.289;
+    var L = M + 1.916*Math.sin(M*rad) + 0.020*Math.sin(2*M*rad) + 282.634;
+    L = ((L%360)+360)%360;
+    var RA = Math.atan(0.91764*Math.tan(L*rad))/rad;
+    RA = ((RA%360)+360)%360;
+    RA += (Math.floor(L/90)*90 - Math.floor(RA/90)*90);
+    RA /= 15;
+    var sinDec = 0.39782*Math.sin(L*rad);
+    var cosDec = Math.cos(Math.asin(sinDec));
+    var cosH = (Math.cos(90.833*rad) - sinDec*Math.sin(lat*rad)) / (cosDec*Math.cos(lat*rad));
+    if(cosH > 1 || cosH < -1) return null;
+    var H = isSunrise ? 360 - Math.acos(cosH)/rad : Math.acos(cosH)/rad;
+    H /= 15;
+    var T = H + RA - 0.06571*t - 6.622;
+    var UT = T - lngHour;
+    var local = UT + tzOffsetHours;
+    return ((local%24)+24)%24 * 60;
+  }
+  return {sunriseMin: calc(true), sunsetMin: calc(false)};
+}
+function fmtMin(m){
+  if(m == null || !isFinite(m)) return "—";
+  m = Math.round(m) % 1440;
+  var h = Math.floor(m/60), mm = m%60;
+  return (h<10?"0":"")+h+":"+(mm<10?"0":"")+mm;
+}
+/* 雲海機率估計（0-100）：濕度高、雲量中等、風弱、清晨偏冷 → 較高 */
+function cloudSeaProb(o){
+  o = o || {};
+  var hum = o.humidity, cloud = o.cloudCover, wind = o.windKmh, temp = o.tempC;
+  var score = 0;
+  if(hum != null) score += Math.max(0, Math.min(40, (hum-40)/60*40));
+  if(cloud != null){
+    if(cloud >= 25 && cloud <= 75) score += 30 - Math.abs(cloud-50)/25*10;
+    else if(cloud > 75) score += Math.max(0, 20-(cloud-75));
+    else score += cloud/25*12;
+  }
+  if(wind != null) score += wind <= 10 ? 20 : wind <= 25 ? 20-(wind-10) : Math.max(0, 5-(wind-25)/3);
+  if(temp != null) score += temp <= 5 ? 10 : temp <= 12 ? 6 : temp <= 20 ? 3 : 0;
+  return Math.round(Math.max(0, Math.min(100, score)));
+}
+function cloudSeaLabel(p){ return p>=65?"高":p>=40?"中":p>=20?"低":"很低"; }
+/* 登山建議：依最低溫/降雨機率/風速/雲量產生 */
+function generateAdvice(o){
+  o = o || {};
+  var out = [];
+  var tmin = o.tempMin, tmax = o.tempMax, rain = o.precipProbMax, wind = o.windMaxKmh, cloud = o.cloudCover;
+  if(tmin != null && tmin <= 0) out.push("🥶 保暖：山頂最低溫約 "+Math.round(tmin)+"°C（零下），務必洋蔥式穿法：排汗底層＋保暖中層（羽絨／化纖）＋防風防水外層，並帶保暖帽、手套與備用乾衣物。");
+  else if(tmin != null && tmin <= 8) out.push("🧥 保暖：山頂最低溫約 "+Math.round(tmin)+"°C，建議洋蔥式穿法，帶保暖中層與防風外套，清晨與稜線上體感更冷。");
+  else if(tmin != null) out.push("👕 保暖：山頂最低溫約 "+Math.round(tmin)+"°C，仍建議帶一件保暖中層與防風外套，高山天氣說變就變。");
+  if(rain != null && rain >= 60) out.push("🌧️ 雨具：降雨機率最高約 "+Math.round(rain)+"%，必帶兩截式雨衣雨褲、背包防水套與防水袋，鞋襪備份；雨天稜線與岩面濕滑，考慮調整行程。");
+  else if(rain != null && rain >= 30) out.push("☔ 雨具：降雨機率最高約 "+Math.round(rain)+"%，建議攜帶輕便雨衣與背包防水套。");
+  else out.push("🎒 雨具：降雨機率偏低，仍建議帶輕便雨衣備用（山區午後常有對流雨）。");
+  if(wind != null && wind >= 40) out.push("💨 防風：最大風速約 "+Math.round(wind)+" km/h，稜線風勢強勁，穿防風外層、固定帽子與裝備，陡峭路段放慢腳步，必要時撤退。");
+  else if(wind != null && wind >= 25) out.push("🍃 防風：最大風速約 "+Math.round(wind)+" km/h，稜線上風寒效應明顯，建議防風外套與保暖帽。");
+  if(cloud != null && cloud <= 40 && tmax != null) out.push("🧴 防曬：雲量偏低、紫外線強，高山紫外線約每升高 1,000m 增加一成，請擦防曬、戴帽與太陽眼鏡，並補充足夠水分。");
+  else out.push("🧴 防曬：高山紫外線強，即使陰天也要防曬、戴帽，並定時補水。");
+  if(tmin != null && tmin <= 2) out.push("🧊 結冰路滑警告：低溫接近或低於冰點，步道、岩面與木棧道清晨可能結冰結霜，非常滑；建議攜帶冰爪／簡易防滑鞋套、登山杖，並避開結冰陡坡。");
+  if(tmin != null && tmin <= -5) out.push("⚠️ 嚴寒警告：山頂可能有積雪與強風，失溫風險高；無雪地裝備與經驗者請勿前往，並密切注意中央氣象署低溫與登山專區資訊。");
+  return out;
+}
+/* 範例資料（fetch 失敗時）：依海拔估的示意預報，明確標示 */
+function sampleForecast(peak){
+  var base = 26 - peak.elev*0.0065; /* 平地約26°C遞減 */
+  var hourly = {time:[],temperature_2m:[],apparent_temperature:[],precipitation_probability:[],cloud_cover:[],wind_speed_10m:[],relative_humidity_2m:[]};
+  var now = new Date(); now.setMinutes(0,0,0);
+  for(var i=0;i<72;i++){
+    var d = new Date(now.getTime()+i*3600000);
+    var h = d.getHours();
+    var diurnal = Math.sin((h-9)/24*2*Math.PI)*3.5;
+    var temp = base + diurnal - (i>24?1:0);
+    hourly.time.push(d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())+"T"+pad(h)+":00");
+    hourly.temperature_2m.push(round1(temp));
+    hourly.apparent_temperature.push(round1(temp-2));
+    hourly.precipitation_probability.push(h>=13&&h<=17?40:15);
+    hourly.cloud_cover.push(h>=12&&h<=18?65:35);
+    hourly.wind_speed_10m.push(14+((i*7)%10));
+    hourly.relative_humidity_2m.push(h<8?85:62);
+  }
+  var daily = {time:[],temperature_2m_max:[],temperature_2m_min:[],precipitation_probability_max:[],wind_speed_10m_max:[]};
+  for(var j=0;j<3;j++){
+    var dd = new Date(now.getTime()+j*86400000);
+    daily.time.push(dd.getFullYear()+"-"+pad(dd.getMonth()+1)+"-"+pad(dd.getDate()));
+    daily.temperature_2m_max.push(round1(base+3.5-j));
+    daily.temperature_2m_min.push(round1(base-3.5-j));
+    daily.precipitation_probability_max.push(40);
+    daily.wind_speed_10m_max.push(24);
+  }
+  return {elevation: peak.elev, hourly:hourly, daily:daily, sample:true};
+}
+function pad(n){return (n<10?"0":"")+n;}
+function round1(x){return Math.round(x*10)/10;}
+function fmt1(x){return x==null||!isFinite(x)?"—":(Math.round(x*10)/10).toFixed(1);}
+function fmt0(x){return x==null||!isFinite(x)?"—":String(Math.round(x));}
+
+/* ---------- UI ---------- */
+var state = {selected: PEAKS[0], forecast:null, source:""};
+var $ = function(id){return document.getElementById(id);};
+
+function renderRegions(){
+  var seen = {}, sel = $("region");
+  PEAKS.forEach(function(p){ if(!seen[p.region]){ seen[p.region]=1; var o=document.createElement("option"); o.value=p.region; o.textContent=p.region; sel.appendChild(o);} });
+}
+function renderList(){
+  var list = filterPeaks(PEAKS,{query:$("q").value,grade:$("grade").value,region:$("region").value,sort:$("sort").value});
+  $("count").textContent = "共 "+list.length+" 座（全部 "+PEAKS.length+" 座）· 點選山峰看天氣與日出";
+  $("empty").hidden = list.length>0;
+  var box = $("list"); box.innerHTML = "";
+  list.forEach(function(p){
+    var b = document.createElement("button");
+    b.type="button"; b.className="peak"; b.setAttribute("aria-pressed", state.selected && p.name===state.selected.name ? "true":"false");
+    b.innerHTML = '<span class="nm"></span> <span class="tag '+p.grade+'">'+p.grade+' 級</span>'+
+      '<div class="sub">'+p.elev.toLocaleString()+" m · "+p.region+" · 約 "+p.lat.toFixed(3)+", "+p.lng.toFixed(3)+"</div>";
+    b.querySelector(".nm").textContent = p.name;
+    b.addEventListener("click", function(){ selectPeak(p, true); });
+    box.appendChild(b);
+  });
+  return list;
+}
+function taipeiNow(){
+  try{ return new Date(new Date().toLocaleString("en-US",{timeZone:"Asia/Taipei"})); }
+  catch(e){ return new Date(); }
+}
+function nearestHourIndex(times){
+  var now = taipeiNow();
+  var key = now.getFullYear()+"-"+pad(now.getMonth()+1)+"-"+pad(now.getDate())+"T"+pad(now.getHours());
+  for(var i=0;i<times.length;i++){ if(times[i].slice(0,13) >= key) return i; }
+  return Math.max(0, times.length-1);
+}
+function renderDetail(peak, fc, sourceLabel, isSample){
+  state.forecast = fc; state.source = sourceLabel;
+  $("detail-name").textContent = peak.name;
+  $("detail-elev").textContent = peak.elev.toLocaleString()+" m";
+  $("detail-tags").innerHTML = '<span class="tag '+peak.grade+'">'+GRADE_LABEL[peak.grade]+'</span><span class="tag">'+peak.region+'</span><span class="tag">約 '+peak.lat.toFixed(3)+", "+peak.lng.toFixed(3)+"</span>";
+  var nowStr = taipeiNow().toLocaleString("zh-TW",{hour12:false});
+  $("detail-src").innerHTML = isSample
+    ? '<span class="sample">⚠️ 範例資料</span>（天氣服務連線失敗，以下為依海拔估算的示意預報，非即時資料）· 顯示時間 '+nowStr+"（Asia/Taipei）"
+    : "資料來源：Open-Meteo 模式預報 · 取得時間 "+nowStr+"（Asia/Taipei）· 預報時區 Asia/Taipei";
+  var h = fc.hourly, idx = nearestHourIndex(h.time);
+  var gridElev = (fc.elevation != null ? fc.elevation : peak.elev);
+  var rawTemp = h.temperature_2m[idx];
+  var adjTemp = lapseAdjust(rawTemp, gridElev, peak.elev);
+  var adjApparent = lapseAdjust(h.apparent_temperature[idx], gridElev, peak.elev);
+  var stats = [
+    ["目前氣溫（山頂修正）", fmt1(adjTemp)+"°C", "模式格點 "+fmt1(rawTemp)+"°C"],
+    ["體感溫度（修正）", fmt1(adjApparent)+"°C", h.time[idx].replace("T"," ")+" 起"],
+    ["降雨機率", fmt0(h.precipitation_probability[idx])+"%", "雲量 "+fmt0(h.cloud_cover[idx])+"%"],
+    ["風速 / 濕度", fmt0(h.wind_speed_10m[idx])+" km/h", "相對濕度 "+fmt0(h.relative_humidity_2m[idx])+"%"]
+  ];
+  $("now-stats").innerHTML = stats.map(function(s){
+    return '<div class="stat"><div class="k">'+s[0]+'</div><div class="v">'+s[1]+'</div><div class="s">'+s[2]+"</div></div>";
+  }).join("");
+  var diff = Math.round(peak.elev - gridElev);
+  $("lapse-note").innerHTML = "🌡️ <strong>氣溫隨高度遞減：</strong>約每升高 100 m 降 0.65°C。Open-Meteo 以模式格點海拔（約 "+fmt0(gridElev)+" m）計算"+
+    (Math.abs(diff) >= 50
+      ? "，與山頂（"+peak.elev.toLocaleString()+" m）相差約 "+Math.abs(diff)+" m，本站已將氣溫修正約 "+fmt1(-0.0065*diff)+"°C 標示為「山頂修正」；實際山頂溫度仍受風、雲與地形影響。"
+      : "，與山頂海拔接近，修正幅度很小。");
+  /* hourly strip */
+  var strip = "";
+  for(var i=idx;i<Math.min(idx+12,h.time.length);i++){
+    strip += '<div class="hour"><div class="t">'+h.time[i].slice(11,16)+'</div><div class="temp">'+fmt1(lapseAdjust(h.temperature_2m[i],gridElev,peak.elev))+'°</div>'+
+      "<div>💧"+fmt0(h.precipitation_probability[i])+"%</div><div>☁️"+fmt0(h.cloud_cover[i])+"%</div><div>💨"+fmt0(h.wind_speed_10m[i])+" km/h</div></div>";
+  }
+  $("hourly").innerHTML = strip;
+  /* daily */
+  var d = fc.daily, days = "";
+  for(var j=0;j<d.time.length;j++){
+    var tmax = lapseAdjust(d.temperature_2m_max[j],gridElev,peak.elev);
+    var tmin = lapseAdjust(d.temperature_2m_min[j],gridElev,peak.elev);
+    days += '<div class="day"><div class="d">'+d.time[j]+(j===0?"（今天）":j===1?"（明天）":"")+'</div>'+
+      "<div>🌡️ "+fmt1(tmin)+" ~ "+fmt1(tmax)+"°C（山頂修正）</div>"+
+      "<div>💧 降雨機率最高 "+fmt0(d.precipitation_probability_max[j])+"%</div>"+
+      "<div>💨 最大風速 "+fmt0(d.wind_speed_10m_max[j])+" km/h</div></div>";
+  }
+  $("daily").innerHTML = days;
+  /* sunrise/sunset today + tomorrow (Taipei date) */
+  var today = taipeiNow(); today.setHours(12,0,0,0);
+  var sunHtml = "";
+  for(var k=0;k<2;k++){
+    var dt = new Date(today.getTime()+k*86400000);
+    var s = solarTimes(new Date(Date.UTC(dt.getFullYear(),dt.getMonth(),dt.getDate())), peak.lat, peak.lng, 8);
+    sunHtml += '<div class="day"><div class="d">'+dt.getFullYear()+"-"+pad(dt.getMonth()+1)+"-"+pad(dt.getDate())+(k===0?"（今天）":"（明天）")+"</div>"+
+      '<div class="big">🌅 日出 '+fmtMin(s.sunriseMin)+" · 🌇 日落 "+fmtMin(s.sunsetMin)+"</div>"+
+      "<div>黃金時段："+fmtMin(s.sunriseMin)+"–"+fmtMin(s.sunriseMin+60)+" 與 "+fmtMin(s.sunsetMin-60)+"–"+fmtMin(s.sunsetMin)+"</div></div>";
+  }
+  $("sun").innerHTML = sunHtml;
+  /* cloud sea: use next early-morning-ish hour (or current) */
+  var csIdx = idx;
+  for(var m=idx;m<Math.min(idx+24,h.time.length);m++){ var hh=+h.time[m].slice(11,13); if(hh>=5&&hh<=7){csIdx=m;break;} }
+  var prob = cloudSeaProb({humidity:h.relative_humidity_2m[csIdx],cloudCover:h.cloud_cover[csIdx],windKmh:h.wind_speed_10m[csIdx],tempC:lapseAdjust(h.temperature_2m[csIdx],gridElev,peak.elev)});
+  $("cloudsea").innerHTML = '<div><strong>估計機率：'+prob+"%（"+cloudSeaLabel(prob)+"）</strong> · 依 "+h.time[csIdx].replace("T"," ")+" 預報（濕度 "+fmt0(h.relative_humidity_2m[csIdx])+"%、雲量 "+fmt0(h.cloud_cover[csIdx])+"%、風速 "+fmt0(h.wind_speed_10m[csIdx])+" km/h）估計</div>"+
+    '<div class="meter" role="img" aria-label="雲海機率估計 '+prob+'%"><i style="width:'+prob+'%"></i></div>';
+  /* advice from 3-day extremes */
+  var advice = generateAdvice({
+    tempMin: lapseAdjust(Math.min.apply(null,d.temperature_2m_min),gridElev,peak.elev),
+    tempMax: lapseAdjust(Math.max.apply(null,d.temperature_2m_max),gridElev,peak.elev),
+    precipProbMax: Math.max.apply(null,d.precipitation_probability_max),
+    windMaxKmh: Math.max.apply(null,d.wind_speed_10m_max),
+    cloudCover: h.cloud_cover[idx]
+  });
+  $("advice").innerHTML = advice.map(function(a){ var li=document.createElement("li"); li.textContent=a; return li.outerHTML; }).join("");
+}
+function forecastUrl(peak){
+  return "https://api.open-meteo.com/v1/forecast?latitude="+peak.lat+"&longitude="+peak.lng+
+    "&hourly=temperature_2m,apparent_temperature,precipitation_probability,cloud_cover,wind_speed_10m,relative_humidity_2m"+
+    "&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max"+
+    "&timezone=Asia%2FTaipei&forecast_days=3";
+}
+function selectPeak(peak, scroll){
+  state.selected = peak;
+  renderList();
+  $("detail-name").textContent = peak.name;
+  $("detail-src").textContent = "載入天氣中…（Open-Meteo）";
+  if(scroll && $("detail").scrollIntoView) { try{$("detail").scrollIntoView({behavior:"smooth",block:"start"});}catch(e){} }
+  var done = function(fc,isSample){ if(state.selected===peak) renderDetail(peak,fc,isSample?"範例資料":"Open-Meteo",isSample); };
+  if(typeof fetch !== "function"){ done(sampleForecast(peak), true); return Promise.resolve(); }
+  return fetch(forecastUrl(peak)).then(function(r){
+    if(!r.ok) throw new Error("HTTP "+r.status);
+    return r.json();
+  }).then(function(fc){
+    if(!fc || !fc.hourly || !fc.daily) throw new Error("bad data");
+    done(fc,false);
+  }).catch(function(){ done(sampleForecast(peak), true); });
+}
+["q","grade","region","sort"].forEach(function(id){
+  $(id).addEventListener("input", renderList);
+  $(id).addEventListener("change", renderList);
+});
+renderRegions();
+renderList();
+selectPeak(PEAKS[0], false);
+
+window.__app = {
+  PEAKS: PEAKS, filterPeaks: filterPeaks, solarTimes: solarTimes, fmtMin: fmtMin,
+  cloudSeaProb: cloudSeaProb, cloudSeaLabel: cloudSeaLabel, generateAdvice: generateAdvice,
+  lapseAdjust: lapseAdjust, sampleForecast: sampleForecast, forecastUrl: forecastUrl,
+  selectPeak: selectPeak, renderList: renderList, state: state
+};
+</script>
+</body>
+</html>
